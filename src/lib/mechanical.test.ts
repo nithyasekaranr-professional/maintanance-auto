@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { DEPTS, setDept } from '../departments'
 import { groups, groupBy, monthly, rs, rsFull, sum } from './metrics'
-import { describeGroup, describeItem, savingHint, whyMonth } from './describe'
+import { describeGroup, describeItem, whyMonth } from './describe'
 
 const d = DEPTS.mechanical
 const rows = d.rows
@@ -45,7 +45,7 @@ describe('Mechanical acceptance (raw data sheet, orders 400029 + 400063)', () =>
     const b = groups(spr, r => r.item, 'item').find(i => i.name === d.repeatExample)!
     expect(b.purchases).toBe(5)
   })
-  it('narratives and savings hints work for Mechanical', () => {
+  it('narratives work for Mechanical', () => {
     for (const type of ['Service', 'Spare'] as const) {
       const r = rows.filter(x => x.type === type)
       for (const [, g] of groupBy(r, x => x.item)) expect(describeItem(g, type).what.length).toBeGreaterThan(5)
@@ -53,9 +53,5 @@ describe('Mechanical acceptance (raw data sheet, orders 400029 + 400063)', () =>
       for (const m of M) expect(whyMonth(r, m, M).lines.length).toBeGreaterThan(1)
     }
     expect(whyMonth(rows, 4, M).peak).toBe(true)
-    expect(savingHint('Bearings and Housings')?.idea).toMatch(/^Bearings/)
-    expect(d.plan.ideas.length).toBe(18)
-    expect(d.plan.like).not.toBeNull()        // 2025 file added: Jan-Oct 2025 vs Jan-Oct 2026
-    expect(d.likeNeedsOption).toBe(true)      // ...shown on Savings only with the "2025 data" option on
   })
 })

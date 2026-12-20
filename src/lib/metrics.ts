@@ -1,5 +1,7 @@
 // All calculation rules live here. Department-agnostic: works on any rows with the shared schema.
 export interface Row {
+  /** year of the posting (Fiscal Year) */
+  year: number
   date: string; docDate: string; lagDays: number; month: number; doc: number
   vendor: string; description: string; item: string; machineInFile: string
   mission: string; purpose: string; purposeInFile: string

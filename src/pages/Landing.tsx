@@ -115,7 +115,7 @@ export default function Landing() {
         <p className="text-xs font-bold tracking-[.3em] text-white/50 text-center">{span(monthsIn(Object.values(DEPTS).flatMap(d => d.rows))).replace('-', ' - ').toUpperCase()} 2026</p>
         <h1 className="text-center font-black text-4xl sm:text-5xl mt-2 leading-tight">Maintenance Cost</h1>
         <h2 className="text-center font-bold text-xl sm:text-2xl mt-2 text-white/85">Choose a department</h2>
-        <p className="text-center text-white/60 mt-2 text-sm sm:text-base">Same analysis for both: summary, service, spare, month-wise drill-down and savings plan. Motor service is inside Electrical.</p>
+        <p className="text-center text-white/60 mt-2 text-sm sm:text-base">Same analysis for both: summary, service, spare, machines, month-wise drill-down and year compare. Motor service is inside Electrical.</p>
         <div className="grid md:grid-cols-2 gap-5 sm:gap-7 mt-10">
           {stats.map(({ k, d, total, rows, svcShare, sprShare, monthRange }, i) => (
             <button key={k} onClick={() => setGo(k)} disabled={!!go} className={`mi-card ${k === 'electrical' ? 'mi-card-elec' : 'mi-card-mech'} fade-up text-left`} style={{ animationDelay: `${150 + i * 150}ms` }}>

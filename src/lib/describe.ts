@@ -1,14 +1,7 @@
-// Plain-language explanations generated from the data (no hard-coded numbers except the savings-plan hints from the workbook).
+// Plain-language explanations generated from the data.
 import { dept } from '../departments'
 import { groups, groupBy, median, MONTHS, pct, rs, sum, avg, type Row } from './metrics'
 
-const IDEA = (prefix: string) => dept.plan.ideas.find(i => i.idea.startsWith(prefix))
-/** Savings-plan advice (from the department's savings plan) for a category or purpose name. */
-export function savingHint(name: string): { idea: string; why: string; low: number; high: number } | null {
-  if (dept.year !== 2026) return null // the savings plan is built on 2026; the 2025 view stays 2025-only
-  const h = dept.hints.find(([k]) => k === name); if (!h) return null
-  const i = IDEA(h[1]); return i ? { idea: i.idea, why: i.why, low: i.low, high: i.high } : null
-}
 
 const top = <T extends { name: string; amount: number }>(g: T[]) => g[0]
 const dayDiff = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 864e5)
@@ -51,7 +44,7 @@ export function returnInfo(rows: Row[]) {
   return { lines: ret.length, amount: back, rate: billed ? back / billed : 0, billed }
 }
 
-export interface Described { what: string; where: string; why: string[]; hint: ReturnType<typeof savingHint> }
+export interface Described { what: string; where: string; why: string[] }
 
 /** About an item: what it is, where it was used, and (for repeats) why it came back again and again. */
 export function describeItem(rows: Row[], type: 'Service' | 'Spare'): Described {
@@ -85,8 +78,7 @@ export function describeItem(rows: Row[], type: 'Service' | 'Spare'): Described 
     if (mg.length > 1) why.push(`Spread over ${mg.length} machines, so it is a common item - keep one shared stock.`)
     else why.push(`Only one machine (${mg[0].name}) keeps using it - look for the cause on that machine.`)
   }
-  const hint = savingHint(type === 'Service' ? first.purpose : first.category)
-  return { what, where, why, hint }
+  return { what, where, why }
 }
 
 /** About a machine or a vendor from its rows. */

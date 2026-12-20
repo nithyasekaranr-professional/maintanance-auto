@@ -5,19 +5,14 @@ import { describeGroup, describeItem, whyMonth } from './describe'
 
 const r25 = mechanical2025.rows
 const r26 = DEPTS.mechanical.rows
-const like = DEPTS.mechanical.plan.like!
 const t = (xs: typeof r25) => sum(xs.map(r => r.amount))
 
 describe('Mechanical 2025 data ("mech 2025 data.xlsx", Jan-Dec 2025)', () => {
   afterAll(() => setDept('mechanical'))
-  it('totals match the file, and the like-for-like figures use Jan-Oct only', () => {
+  it('totals match the file', () => {
     expect(r25.length).toBe(1156)
     expect(rsFull(t(r25))).toBe('Rs 1,65,14,361')
     expect(new Set(r25.map(r => r.month)).size).toBe(12)
-    expect(Math.round(t(r25.filter(r => r.month <= 10)))).toBe(Math.round(like.total25))
-    expect(Math.round(like.total26)).toBe(Math.round(t(r26)))     // 2026 is Jan-Oct already
-    expect(Math.round(like.svc25 + like.spr25)).toBe(Math.round(like.total25))
-    expect(Math.round(t(r25.filter(r => r.month <= 10 && r.nature === 'One-time')))).toBe(Math.round(like.onetime25))
   })
   it('the 2026 file is untouched by the 2025 build', () => {
     expect(r26.length).toBe(868)
@@ -34,17 +29,14 @@ describe('Mechanical 2025 data ("mech 2025 data.xlsx", Jan-Dec 2025)', () => {
       expect(JSON.stringify(r)).not.toMatch(/4000(29|63)\b/)
     }
   })
-  it('2025 view: own year, 12 months, Savings stays a 2026 page', () => {
+  it('2025 view: own year, 12 months', () => {
     setDept('mechanical', 2025)
     expect(dept.year).toBe(2025)
     expect(dept.base).toBe('/mechanical/2025')
     expect(dept.months.length).toBe(12)
     expect(sum(monthly(dept.rows, dept.months))).toBeCloseTo(t(r25), 0)
-    expect(dept.plan.repeatServicing.every(x => x.times >= 2)).toBe(true)
     setDept('mechanical')
     expect(dept.year).toBe(2026)
-    expect(DEPTS.mechanical.likeNeedsOption).toBe(true)          // 2025 figures on Savings only with the option on
-    expect(DEPTS.electrical.likeNeedsOption).toBeFalsy()          // Electrical unchanged
   })
   it('narratives work on 2025 rows', () => {
     setDept('mechanical', 2025)

@@ -2,7 +2,6 @@
 // Every number is counted from the rows of the two years (same months).
 import { groupBy, MONTHS, pct, rs, sum, unitCost, type Row } from './metrics'
 import { matchKey } from './compare'
-import { savingHint } from './describe'
 
 const tot = (rs_: Row[]) => sum(rs_.map(r => r.amount))
 const docs = (rs_: Row[]) => new Set(rs_.filter(r => r.isPurchase === 1).map(r => r.doc)).size
@@ -74,12 +73,10 @@ export function explainChange(name: string, kind: string, rA: Row[], rB: Row[], 
   if (oneB > 0.05 * Math.abs(b) || oneA > 0.05 * Math.abs(a)) lines.push(`One-time spend: ${rs(oneA)} in 2025, ${rs(oneB)} in 2026 - this part should not repeat every year.`)
 
   // action
-  const hint = savingHint(name.replace(/^(Service|Spare) · /, ''))
   const vol = nA && nB ? (nB - nA) * (a / nA) : 0
   const oneRise = oneB - oneA
   const action = d > 0 && oneRise > 0.5 * d && kind !== 'Item'
     ? `Most of the rise is one-time spend (${signed(oneRise)}): it should not repeat next year. Judge the regular spend on its own (${signed(d - oneRise)} vs 2025) and check each one-time order was planned.`
-    : hint ? `${hint.idea.split(' - ')[0]} (${pct(hint.low, 0)}-${pct(hint.high, 0)} possible): ${hint.why}`
     : !rA.length ? 'New in 2026: check whether this is a one-off (project, breakdown) or a new regular cost, and get a rate agreed if it will repeat.'
       : !rB.length ? 'Not bought this year: confirm the need has really gone (not just billed late) before counting it as a saving.'
         : d <= 0 ? 'Cost came down: note what changed (vendor, rate, fewer failures) and keep it in place.'

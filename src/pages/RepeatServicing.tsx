@@ -4,24 +4,23 @@ import { Card, Chart, fmtTip } from '../components/Chart'
 import { Badge, Kpi, Tabs } from '../components/ui'
 import { hbar } from '../lib/charts'
 import { pct, rs, rsFull, sum } from '../lib/metrics'
-import { savingHint } from '../lib/describe'
+import { repeatServicing } from '../lib/repeat'
 import { dept } from '../departments'
 
 const nice = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** Equipment serviced again and again. Electrical 2026: from the 2025 vs 2026 workbook. Mechanical and Electrical 2025: counted from the data. */
+/** Equipment serviced again and again, counted from the rows of the chosen months. */
 export default function RepeatServicing() {
-  const { c } = useApp()
+  const { c, rows } = useApp()
   const [sort, setSort] = useState<'By cost' | 'By purchases'>('By purchases')
   const cfg = dept.repeatServicing
-  const list = dept.plan.repeatServicing
+  const list = repeatServicing(rows, dept.generalMissions)
   if (!list.length) return <Card title={cfg.title}><p className="sub text-sm">No machine was serviced more than once.</p></Card>
   const totalCost = sum(list.map(r => r.total)), totalTimes = sum(list.map(r => r.times))
   const top = list.slice().sort((a, b) => b.times - a.times || b.total - a.total)[0] // most repeated
   const byCost = sort === 'By cost'
   const shown = list.slice().sort((a, b) => byCost ? b.total - a.total || b.times - a.times : b.times - a.times || b.total - a.total)
   const dear = list.slice().sort((a, b) => b.avg - a.avg)[0]   // most expensive per visit
-  const hint = savingHint(cfg.hintPurpose)
   const b = hbar(c, shown.map(r => ({ name: nice(r.equipment), value: byCost ? r.total : r.times, color: r === top ? c.spr : c.svc,
     label: byCost ? `${rs(r.total)} (${pct(r.total / totalCost, 0)}) · ${r.times}×` : `${r.times}× · ${rs(r.total)} (${pct(r.total / totalCost, 0)})`,
     tip: fmtTip([['Times serviced', String(r.times)], ['Total cost', rsFull(r.total)], ['Average per service', rsFull(r.avg)], ['Share of this table', pct(r.total / totalCost)]], nice(r.equipment)) })), byCost ? rs : n => `${n}×`)
@@ -42,9 +41,7 @@ export default function RepeatServicing() {
             <li><b>{nice(top.equipment)}</b> was serviced <b>{top.times} times</b> ({rsFull(top.total)}) - {pct(top.times / totalTimes, 0)} of all the repeat services below.</li>
             <li>An average visit is about {rsFull(totalCost / totalTimes)}, so one bill rarely looks big, but together it is {rs(totalCost)}.</li>
             <li><b>{nice(dear.equipment)}</b> costs the most per visit ({rsFull(dear.avg)}).</li>
-            <li>{cfg.advice}</li>
           </ul>
-          {hint && <div className="mt-3 rounded-lg p-2.5 text-xs" style={{ background: 'color-mix(in srgb, var(--good) 12%, transparent)' }}>💰 <b>Savings idea:</b> {hint.idea} ({pct(hint.low, 0)}-{pct(hint.high, 0)}). {hint.why}</div>}
         </Card>
       </div>
       <Card title="Repeat services - table" sub={cfg.source}>

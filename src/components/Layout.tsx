@@ -5,7 +5,7 @@ import { dept } from '../departments'
 import { MONTHS } from '../lib/metrics'
 import { setShow2025, useShow2025 } from '../lib/compare'
 
-const LINKS = [['/', 'Summary', '◔'], ['/service', 'Service', '⚙'], ['/spare', 'Spare', '▣'], ['/machines', 'Machines', '⛭'], ['/months', 'Months', '▤'], ['/savings', 'Savings', '₹']]
+const LINKS = [['/', 'Summary', '◔'], ['/service', 'Service', '⚙'], ['/spare', 'Spare', '▣'], ['/machines', 'Machines', '⛭'], ['/months', 'Months', '▤']]
 
 export function Layout() {
   const { mode, toggle, from, to, setRange } = useApp()
@@ -19,7 +19,7 @@ export function Layout() {
   useEffect(() => { document.title = `Maintenance Cost Insights - ${dept.name} ${dept.year}` }, [])
 
   const links: string[][] = [
-    ...LINKS.filter(([p]) => !(in2025 && p === '/savings')),           // savings is a 2026 plan
+    ...LINKS,
     ...(has2025 && show2025 ? [['/compare', '2025 vs 2026', '⇆']] : []),
     ...(dept.key === 'electrical' ? [['/motor', 'Motor service', '⟳']] : []),  // motor service register (own pages)
   ]

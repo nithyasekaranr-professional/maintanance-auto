@@ -5,7 +5,7 @@ import { Badge, Drawer, Repeat, Spark, Stat, Tip, Verified } from '../components
 import { donut, hbar, monthLine } from '../lib/charts'
 import { aggregate, avg, groupBy, groups, median, monthly, MONTHS, pct, rateVendor, rs, rsFull, sum, unitMoney, type Row } from '../lib/metrics'
 import { dept } from '../departments'
-import { describeGroup, describeItem, savingHint, whyMonth } from '../lib/describe'
+import { describeGroup, describeItem, whyMonth } from '../lib/describe'
 
 export interface Ctx { type: 'Service' | 'Spare'; rowsT: Row[]; total: number; monthLabel?: string }
 const monthSub = (ctx: Ctx) => (ctx.monthLabel ? ` · ${ctx.monthLabel} only` : '')
@@ -22,13 +22,12 @@ export function Table({ head, rows, onRow, max = 320 }: { head: string[]; rows: 
     </div></div>
   )
 }
-function AboutCard({ title = 'About', lines, hint, why }: { title?: string; lines: string[]; hint?: ReturnType<typeof savingHint>; why?: string[] }) {
+function AboutCard({ title = 'About', lines, why }: { title?: string; lines: string[]; why?: string[] }) {
   return (
     <Card title={<span>📝 {title}</span>}>
       <ul className="space-y-2 text-[13px] leading-snug">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
       {!!why?.length && <div className="mt-3 pt-3" style={{ borderTop: '1px dashed var(--line)' }}><div className="font-bold text-xs mb-1.5">🔁 Why it keeps coming back</div>
         <ul className="space-y-1.5 text-[13px] leading-snug list-disc ml-4">{why.map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
-      {hint && <div className="mt-3 rounded-lg p-2.5 text-xs" style={{ background: 'color-mix(in srgb, var(--good) 12%, transparent)' }}>💰 <b>Savings idea:</b> {hint.idea.split(' - ')[0]} ({pct(hint.low, 0)}-{pct(hint.high, 0)} possible). {hint.why}</div>}
     </Card>
   )
 }
@@ -64,7 +63,7 @@ export function ItemDrawer({ name, ctx, onClose, onVendor }: { name: string | nu
         <Stat label="Lines" value={a.lines} /><Stat label={ctx.type === 'Service' ? 'Times done' : 'Times bought'} value={a.purchases} />
         <Stat label="Quantity" value={qtyText(rows)} /><Stat label="Avg unit cost" value={unitMoney(a.unitCost)} />
       </Grid>
-      <AboutCard title="About this item" lines={[d.what, d.where]} why={d.why} hint={d.hint} />
+      <AboutCard title="About this item" lines={[d.what, d.where]} why={d.why} />
       <PeakCard rows={rows} ctx={ctx} />
       {vend.length > 1
         ? <VendorMonths name={name} rows={rows} vend={vend.map(v => v.name)} months={months} pm={pick?.item === name ? pick.m : null} onPick={m => setPick(m === null ? null : { item: name, m })} onVendor={onVendor} />
@@ -166,7 +165,7 @@ export function MachineDrawer({ name, ctx, onClose, onItem }: { name: string | n
         <Stat label={ctx.type === 'Service' ? 'Repairs (documents)' : 'Purchases (documents)'} value={a.docs} /><Stat label="Lines" value={a.lines} />
         <Stat label="Highest item" value={<span className="text-xs leading-tight block">{items[0]?.name}</span>} sub={rs(items[0]?.amount ?? 0)} />
       </Grid>
-      <AboutCard title="About this machine" lines={describeGroup(rows, 'machine', months, general)} hint={savingHint(purp[0]?.name ?? '')} />
+      <AboutCard title="About this machine" lines={describeGroup(rows, 'machine', months, general)} />
       <PeakCard rows={rows} ctx={ctx} />
       <Card title="Monthly trend"><Chart height={190} name="machine-trend" option={monthLine(c, months, monthly(rows, months), ctx.type === 'Service' ? c.svc : c.spr)} /></Card>
       <Card title="Purpose split"><Chart height={210} name="machine-purpose" option={{ ...donut(c, purp.map(p => ({ name: p.name, value: Math.max(0, p.amount) })), { top: rs(a.amount) }), legend: { show: false } }} />
@@ -226,7 +225,7 @@ export function RepeatDrawer({ name, ctx, onClose }: { name: string | null; ctx:
   return (
     <Drawer open onClose={onClose} title={name} subtitle={`${rows[0]?.category} › ${rows[0]?.subtype || 'Not sub-classified'}`} badges={<>{a.purchases >= 3 && <Repeat />}<Verified v={verified(rows)} /></>}>
       <Grid><Stat label="Times bought" value={a.purchases} /><Stat label="Net amount" value={rsFull(a.amount)} /><Stat label="Quantity" value={qtyText(rows)} /></Grid>
-      <AboutCard title="About this item" lines={[d.what, d.where]} why={d.why} hint={d.hint} />
+      <AboutCard title="About this item" lines={[d.what, d.where]} why={d.why} />
       <Card title="Vendor split" sub={top ? `Mostly bought from ${top.name} (${top.value} of ${a.purchases} purchases)` : ''}>
         <Chart height={210} name="repeat-vendors" option={{ ...donut(c, byV.map(v => ({ name: v.name, value: v.value })), { top: String(a.purchases), bottom: 'purchases' }, n => `${n} purchases`), legend: { show: false } }} />
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] sub justify-center">{byV.map((v, i) => <span key={v.name}><i className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: c.series[i % 8] }} />{v.name} ({v.value})</span>)}</div></Card>

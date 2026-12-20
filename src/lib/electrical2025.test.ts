@@ -6,17 +6,13 @@ import { matchKey } from './compare'
 
 const r25 = electrical2025.rows
 const r26 = DEPTS.electrical.rows
-const like = DEPTS.electrical.plan.like!
 const t = (xs: typeof r25) => sum(xs.map(r => r.amount))
 
 describe('Electrical 2025 data ("2025 data" sheet, Jan-Dec 2025)', () => {
   afterAll(() => setDept('electrical'))
-  it('totals match the sheet and the earlier like-for-like figures', () => {
+  it('totals match the sheet', () => {
     expect(r25.length).toBe(707)
     expect(rsFull(t(r25))).toBe('Rs 92,51,662')
-    expect(Math.round(t(r25.filter(r => r.month <= 10)))).toBe(Math.round(like.total25))
-    expect(Math.round(t(r25.filter(r => r.month <= 10 && r.nature === 'One-time')))).toBe(Math.round(like.onetime25))
-    expect(Math.round(t(r26.filter(r => r.nature === 'One-time')))).toBe(Math.round(like.onetime26))
     expect(new Set(r25.map(r => r.month)).size).toBe(12)
   })
   it('every line is classified with the 2026 vocabulary and has no object number', () => {
@@ -29,13 +25,12 @@ describe('Electrical 2025 data ("2025 data" sheet, Jan-Dec 2025)', () => {
       expect(JSON.stringify(r)).not.toMatch(/4000(31|64)\b/)
     }
   })
-  it('2025 view: own year, 12 months, no Savings plan figures mixed in', () => {
+  it('2025 view: own year, 12 months', () => {
     setDept('electrical', 2025)
     expect(dept.year).toBe(2025)
     expect(dept.months.length).toBe(12)
     expect(dept.base).toBe('/electrical/2025')
     expect(sum(monthly(dept.rows, dept.months))).toBeCloseTo(t(r25), 0)
-    expect(dept.plan.repeatServicing.every(x => x.times >= 2)).toBe(true)
     setDept('electrical')
     expect(dept.year).toBe(2026)
   })

@@ -6,6 +6,7 @@ import { Kpi, Badge } from '../components/ui'
 import { donut, hbar } from '../lib/charts'
 import { MONTHS, groups, monthly, pct, rs, rsFull, sum, groupBy, aggregate } from '../lib/metrics'
 import { dept } from '../departments'
+import { manpowerCaption } from '../lib/claims'
 
 function Tile({ n, title, caption, children, delay }: { n: number; title: string; caption: string; children: React.ReactNode; delay: number }) {
   return (
@@ -40,6 +41,7 @@ export default function Summary() {
   const repeat = items.filter(i => i.purchases >= 2)
   const manpower = sum(svc.filter(r => r.purpose === dept.manpowerPurpose).map(r => r.amount))
   const manShare = svcAmt ? manpower / svcAmt : 0
+  const manBiggest = purposes[0]?.name === dept.manpowerPurpose
 
   const treeNode = (name: string, kids: typeof purposes, base: string) => ({
     name, itemStyle: { color: base, borderColor: c.surface },
@@ -163,7 +165,7 @@ export default function Summary() {
           <Chart name="top-machines" height={missionBars.height} option={missionBars.option} /></Tile>
         <Tile n={5} delay={300} title="Repeat purchases" caption={`${items.filter(i => i.purchases >= 3).length} spare items were bought on 3+ documents (orange) and ${repeat.length} on 2+. Most repeated: ${topRepeat?.name} (${topRepeat?.purchases}×).`}>
           <Chart name="repeat-bubbles" height={300} option={bubble} /></Tile>
-        <Tile n={6} delay={360} title="Manpower contract share" caption={`Manpower and labour costs ${rs(manpower)} - ${pct(manShare)} of service cost. It is the single biggest lever in service.`}>
+        <Tile n={6} delay={360} title="Manpower contract share" caption={manpowerCaption(manpower, svcAmt, manBiggest)}>
           <Chart name="manpower-gauge" height={300} option={gauge} /></Tile>
       </div>
 

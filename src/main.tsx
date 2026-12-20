@@ -10,7 +10,6 @@ import Summary from './pages/Summary'
 import Analysis from './pages/Analysis'
 import Months from './pages/Months'
 import Machines from './pages/Machines'
-import Savings from './pages/Savings'
 import Compare from './pages/Compare'
 import { setShow2025, useShow2025 } from './lib/compare'
 import MotorRoute from './motor/MotorApp'
@@ -39,7 +38,6 @@ function DeptRoute({ year }: { year?: number }) {
           <Route path="spare" element={<Analysis type="Spare" />} />
           <Route path="machines" element={<Machines />} />
           <Route path="months" element={<Months />} />
-          {!year && <Route path="savings" element={<Savings />} />}
           {canCompare && <Route path="compare" element={<Compare />} />}
           <Route path="*" element={<Navigate to={year ? `/${k}/${year}` : `/${k}`} replace />} />
         </Route>
@@ -68,7 +66,7 @@ createRoot(document.getElementById('root')!).render(
         <Route index element={<Landing />} />
         <Route path="update" element={<UpdateData />} />
         {/* old Electrical-only links keep working */}
-        {['service', 'spare', 'machines', 'months', 'savings'].map(p => <Route key={p} path={p} element={<Navigate to={`/electrical/${p}`} replace />} />)}
+        {['service', 'spare', 'machines', 'months'].map(p => <Route key={p} path={p} element={<Navigate to={`/electrical/${p}`} replace />} />)}
         {/* Motor service register: part of Electrical, with its own pages and data (nothing shared with the cost rows) */}
         <Route path="electrical/motor/2025/*" element={<MotorRoute year={2025} />} />
         <Route path="electrical/motor/2024/*" element={<MotorRoute year={2024} />} />
