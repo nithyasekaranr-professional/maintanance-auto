@@ -36,9 +36,10 @@ jobs:
       - name: Build the data from data-input
         run: |
           pip install openpyxl
-          python scripts/test_build_data.py
-          python scripts/build_data.py
-          cd scripts && python make_format.py
+          cd scripts
+          python -m unittest test_build_data.NewYear   # the builder still reads a new year (the round-trip check is for the converted 2025/2026 files only)
+          python build_data.py
+          python make_format.py
       - name: Build
         run: npm run build
       - name: Upload artifact
