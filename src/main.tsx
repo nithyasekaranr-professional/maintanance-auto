@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { AppProvider } from './theme'
 import { Layout } from './components/Layout'
-import { DEPTS, setDept, view, type DeptKey } from './departments'
+import { DEPTS, seedRows, setDept, setRows, view, type DeptKey } from './departments'
+import { loadUploads } from './upload/store'
+import { mergeUploads } from './upload/merge'
 import Landing from './pages/Landing'
 import UpdateData from './pages/UpdateData'
 import Summary from './pages/Summary'
@@ -50,7 +52,10 @@ function MotorYearRoute() {
   return <MotorRoute year={Number(year)} />
 }
 
-createRoot(document.getElementById('root')!).render(
+// lines uploaded in this browser join the site data before the first page is drawn
+const ready = Promise.all((Object.keys(DEPTS) as DeptKey[]).map(async k => setRows(k, mergeUploads(seedRows(k), await loadUploads(k)))))
+
+ready.finally(() => createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HashRouter>
       <Routes>
@@ -64,4 +69,4 @@ createRoot(document.getElementById('root')!).render(
       </Routes>
     </HashRouter>
   </React.StrictMode>,
-)
+))
