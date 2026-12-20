@@ -11,6 +11,11 @@ export interface Row {
   isReturn: number; isPurchase: number; firstTimeItemInDoc: number; firstTimeCategoryInDoc: number
   /** Mechanical only: 'Regular' (order 400029) or 'One-time' (order 400063). Never shown as an object number. */
   nature?: string
+  /** 2027 format: equipment / motor tag, man-days billed */
+  equipment?: string
+  manDays?: number
+  /** uploaded in the browser and not matched by any rule: shown as 'Not classified' */
+  unclassified?: boolean
 }
 
 export interface Agg {

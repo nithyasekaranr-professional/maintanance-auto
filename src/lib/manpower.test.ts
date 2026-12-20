@@ -34,3 +34,10 @@ describe('manpower vendors', () => {
     }
   })
 })
+
+describe('2027 format: man-days column', () => {
+  it('uses the Man-days column when the line has one', () => {
+    const r = { ...view('electrical').rows[0], unit: 'PU', quantity: 1, amount: 90000, manDays: 60 }
+    expect(lineDays(r)).toBe(60)
+  })
+})

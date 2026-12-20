@@ -5,11 +5,12 @@ import { groupBy, sum, type Row } from './metrics'
 export const isManpower = (r: Row, purpose: string) => r.purpose === purpose || r.category.startsWith('Manpower')
 
 /**
- * Man-days on a line, when the bill says them: unit DAY, or a quantity that is a day count
+ * Man-days on a line, when the bill says them: the Man-days column (2027 format), unit DAY, or a quantity that is a day count
  * (amount / quantity is a day rate of Rs 700-2,500 and the quantity is not just the amount repeated).
  * A single PU line is a lump sum, so null.
  */
 export function lineDays(r: Row): number | null {
+  if (r.manDays !== undefined && r.manDays !== null) return r.manDays   // 2027 format: Man-days column
   if (r.unit === 'DAY') return r.quantity
   if (!r.quantity || r.quantity === r.amount || (r.unit === 'PU' && Math.abs(r.quantity) === 1)) return null
   const rate = r.amount / r.quantity

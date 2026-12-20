@@ -1,24 +1,20 @@
-# Add new months to the site
+# The data of the site
 
-Upload an Excel file into the right folder. GitHub then updates the site by itself in about 3 minutes; nothing else is needed.
+The site is built from the Excel files in these folders, every year, every time (`scripts/build_data.py`).
+Nothing else holds data: add a file and the site shows it; remove a file and its lines are gone.
 
-| Folder | What to upload |
+| Folder | Files |
 |---|---|
-| `electrical/` | SAP cost-line export of the Electrical orders (400031 / 400064) |
-| `mechanical/` | SAP cost-line export of the Mechanical orders (400029 / 400063) |
-| `motor/` | The motor service register workbook (one sheet per year) |
+| `electrical/` | Electrical cost lines, one file per year (`electrical-2025.xlsx`, `electrical-2026.xlsx`, then `electrical-2027.xlsx` ...) |
+| `mechanical/` | Mechanical cost lines, the same way |
+| `motor/` | The motor service register workbook (one sheet per year; the newest saved workbook is used) |
 
-**How to upload:** open the folder on GitHub > **Add file** > **Upload files** > drag the `.xlsx` in > **Commit changes**.
-The site also has a page for this: main page > **Update data**.
+**Format:** the site format (template: `public/format-electrical.xlsx`, `public/format-mechanical.xlsx`, also on the site's
+"Update data" page). It is the SAP cost-line export plus orange *site columns* (Site Machine, Site Category ...).
+A plain SAP export also works: blank site columns are filled by the department's name rules.
+2025 and 2026 were converted to this format from the earlier site data (`scripts/export_new_format.py`), line for line.
 
-**Format:** see `public/data-upload-format.xlsx` (also downloadable from the Update data page).
-Keep only the columns listed there and delete the others (for example *User Name*): **this repository is public, so anyone can open the files here.**
+**A new year or new months:** add a file (or replace the year's file with a fuller one). Lines that appear twice are counted once.
+The year switch, months, compare and drop-down lists follow the data by themselves.
 
-**What happens**
-* SAP files may hold only the new months or the whole year again: lines already on the site are skipped, so nothing is counted twice. Only 2026 lines are added.
-* New lines are classified like the ones already on the site (same description → same machine and category; otherwise the department's name rules).
-* Months, period labels, the 2025 comparison and the savings amounts follow the data.
-* The motor register replaces the old one, and the motor-vs-SAP payment check is run again.
-
-**If it fails** (red cross under GitHub > Actions) the site keeps its last version. Open the run to read the reason, fix the file and upload it again.
-Run it on a computer with `python scripts/update_data.py` (needs `pip install openpyxl`).
+**If the build stops** it names the file and the missing column; the site keeps its last version until the file is fixed.
