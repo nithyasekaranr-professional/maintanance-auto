@@ -1,11 +1,11 @@
 import { describe, it, expect, afterAll } from 'vitest'
-import { DEPTS, dept, setDept, electrical2025 } from '../departments'
+import { dept, setDept, view } from '../departments'
 import { rsFull, sum, groups, monthly } from './metrics'
 import { describeGroup, describeItem, whyMonth } from './describe'
 import { matchKey } from './compare'
 
-const r25 = electrical2025.rows
-const r26 = DEPTS.electrical.rows
+const r25 = view('electrical', 2025).rows
+const r26 = view('electrical').rows
 const t = (xs: typeof r25) => sum(xs.map(r => r.amount))
 
 describe('Electrical 2025 data ("2025 data" sheet, Jan-Dec 2025)', () => {
@@ -29,7 +29,7 @@ describe('Electrical 2025 data ("2025 data" sheet, Jan-Dec 2025)', () => {
     setDept('electrical', 2025)
     expect(dept.year).toBe(2025)
     expect(dept.months.length).toBe(12)
-    expect(dept.base).toBe('/electrical/2025')
+    expect(dept.base).toBe('/electrical/year/2025')
     expect(sum(monthly(dept.rows, dept.months))).toBeCloseTo(t(r25), 0)
     setDept('electrical')
     expect(dept.year).toBe(2026)

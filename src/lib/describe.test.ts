@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import data from '../departments/electrical/data.json'
+import all from '../data/electrical.json'
 import { describeGroup, describeItem, returnInfo, whyMonth } from './describe'
 import { groupBy, type Row } from './metrics'
-const rows = data as Row[]
+const rows = (all as Row[]).filter(r => r.year === 2026)
 const M = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 describe('narratives run on every group without errors', () => {

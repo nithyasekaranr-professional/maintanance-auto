@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { DEPTS } from '../departments'
+import { DEPTS, view, type DeptKey } from '../departments'
 import { ALL as MOTOR } from '../motor/model'
 import { MONTHS, rs, sum } from '../lib/metrics'
 import { span } from '../lib/period'
@@ -18,7 +18,7 @@ export default function UpdateData() {
   const lastMotor = MOTOR.filter(j => j.year === Math.max(...MOTOR.map(x => x.year)))
   const motorTo = Math.max(...lastMotor.map(j => j.month))
   const cards = [
-    ...Object.values(DEPTS).map(d => ({ key: d.key, title: `${d.icon} ${d.name} cost (SAP)`, now: `${span(d.months)} ${d.year} · ${d.rows.length} lines · ${rs(sum(d.rows.map(r => r.amount)))}`,
+    ...(Object.keys(DEPTS) as DeptKey[]).map(k => view(k)).map(d => ({ key: d.key, title: `${d.icon} ${d.name} cost (SAP)`, now: `${span(d.months)} ${d.year} · ${d.rows.length} lines · ${rs(sum(d.rows.map(r => r.amount)))}`,
       what: `SAP cost-line export of the ${d.name} orders (${d.key === 'electrical' ? '400031 / 400064' : '400029 / 400063'}) - only the new months, or the whole year again.`, folder: d.key })),
     { key: 'motor', title: '⟳ Motor service register', now: `up to ${MONTHS[motorTo - 1]} ${lastMotor[0]?.year ?? ''} · ${MOTOR.length} jobs`, what: 'The whole register workbook, as it is typed today (one sheet per year). It replaces the old one.', folder: 'motor' },
   ]
@@ -67,7 +67,7 @@ export default function UpdateData() {
           <h2 className="font-extrabold text-xl text-white">What the site does with it</h2>
           <p>• New lines are sorted into machine, category and purpose the same way as the lines already here: the same description gets the same answer; anything new goes through the department's name rules. A new part that fits no rule shows as "Other" and is listed in the update log.</p>
           <p>• Months, period labels, the same-months 2025 comparison and the savings amounts follow the data. The savings idea texts stay as written for Jan-Oct; their amounts are scaled to the new months.</p>
-          <p>• Only {Object.values(DEPTS)[0].year} lines are added. A new year needs a new set-up.</p>
+          <p>• Lines of any year are added; a new year shows up in the year switch by itself.</p>
           <p>• A new motor register also re-runs the payment check against SAP (Motor service › Vendors).</p>
         </div>
       </div>

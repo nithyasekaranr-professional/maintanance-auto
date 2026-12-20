@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEPTS, setDept } from '../departments'
+import { setDept, view } from '../departments'
 import { explainChange } from './compareExplain'
 import { explainYears } from '../motor/compareDetail'
 import { jobsOf, LIKE_MONTHS } from '../motor/model'
@@ -8,7 +8,7 @@ const clean = (xs: string[]) => expect(xs.join(' ')).not.toMatch(/NaN|undefined|
 
 describe('2025 vs 2026 details text (Electrical)', () => {
   setDept('electrical')
-  const B = DEPTS.electrical.rows, A = DEPTS.electrical.prev!.rows.filter(r => r.month <= 10), months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  const B = view('electrical').rows, A = view('electrical').prev!.rows.filter(r => r.month <= 10), months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   it('explains the total, a category and a month', () => {
     for (const [name, kind, f] of [['Total cost', 'Total', () => true], ['Cables, Lugs and Glands', 'Category', (r: (typeof B)[0]) => r.category === 'Cables, Lugs and Glands'], ['Jun', 'Month', (r: (typeof B)[0]) => r.month === 6]] as const) {
       const x = explainChange(name, kind, A.filter(f), B.filter(f), months)

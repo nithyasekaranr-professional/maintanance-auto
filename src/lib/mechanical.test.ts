@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { DEPTS, setDept } from '../departments'
+import { setDept, view } from '../departments'
 import { groups, groupBy, monthly, rs, rsFull, sum } from './metrics'
 import { describeGroup, describeItem, whyMonth } from './describe'
 
-const d = DEPTS.mechanical
+const d = view('mechanical')
 const rows = d.rows
 const M = d.months
 const svc = rows.filter(r => r.type === 'Service'), spr = rows.filter(r => r.type === 'Spare')
@@ -42,7 +42,7 @@ describe('Mechanical acceptance (raw data sheet, orders 400029 + 400063)', () =>
     expect(g).toEqual(['Plant-wide manpower contract Rs 37.5 L', 'VRSG 12 vertical machine Rs 22.4 L', 'General mechanical stock (no machine named) Rs 21.2 L'])
     const it3 = groups(spr, r => r.item, 'item').filter(i => i.purchases >= 3)
     expect(it3.length).toBe(35)
-    const b = groups(spr, r => r.item, 'item').find(i => i.name === d.repeatExample)!
+    const b = groups(spr, r => r.item, 'item').find(i => i.name === 'Bearing 32010 JR')!
     expect(b.purchases).toBe(5)
   })
   it('narratives work for Mechanical', () => {

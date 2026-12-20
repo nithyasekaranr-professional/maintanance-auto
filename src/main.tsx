@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { AppProvider } from './theme'
 import { Layout } from './components/Layout'
-import { DEPTS, setDept, type DeptKey } from './departments'
+import { DEPTS, setDept, view, type DeptKey } from './departments'
 import Landing from './pages/Landing'
 import UpdateData from './pages/UpdateData'
 import Summary from './pages/Summary'
@@ -25,7 +25,7 @@ function DeptRoute({ year }: { year?: number }) {
   const { dept: k } = useParams()
   const show2025 = useShow2025()
   if (!k || !(k in DEPTS)) return <Navigate to="/" replace />
-  const prev = DEPTS[k as DeptKey].prev
+  const prev = view(k as DeptKey).prev
   if (year && !(show2025 && prev?.year === year)) return <Navigate to={`/${k}`} replace />
   setDept(k as DeptKey, year) // before any page of this department renders
   const canCompare = !year && show2025 && !!prev

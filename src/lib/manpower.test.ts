@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isManpower, lineDays, manpowerByVendor, vendorRates, workingDays } from './manpower'
-import { electrical } from '../departments/electrical'
-import { mechanical } from '../departments/mechanical'
+import { view } from '../departments'
+const electrical = view('electrical'), mechanical = view('mechanical')
 
 const mp = (rows: typeof electrical.rows) => rows.filter(r => isManpower(r, 'Manpower and labour'))
 

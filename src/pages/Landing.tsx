@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { DEPTS, type DeptKey } from '../departments'
+import { DEPTS, view, type DeptKey } from '../departments'
 import { MONTHS, rs, sum } from '../lib/metrics'
 import { monthsIn, span } from '../lib/period'
 
@@ -101,7 +101,7 @@ export default function Landing() {
   }, [go, nav])
 
   const stats = useMemo(() => (Object.keys(DEPTS) as DeptKey[]).map(k => {
-    const d = DEPTS[k], rows = d.rows, total = sum(rows.map(r => r.amount))
+    const d = view(k), rows = d.rows, total = sum(rows.map(r => r.amount))
     const svc = sum(rows.filter(r => r.type === 'Service').map(r => r.amount))
     const spr = sum(rows.filter(r => r.type === 'Spare').map(r => r.amount))
     const monthRange = d.months.length ? `${MONTHS[d.months[0] - 1]} - ${MONTHS[d.months[d.months.length - 1] - 1]}` : ''
@@ -112,7 +112,7 @@ export default function Landing() {
     <div className="mi-landing min-h-screen text-white relative overflow-hidden">
       <div className="mi-grid" aria-hidden />
       <div className="relative z-10 max-w-[1100px] mx-auto px-4 sm:px-6 py-10 sm:py-16 min-h-screen flex flex-col justify-center">
-        <p className="text-xs font-bold tracking-[.3em] text-white/50 text-center">{span(monthsIn(Object.values(DEPTS).flatMap(d => d.rows))).replace('-', ' - ').toUpperCase()} 2026</p>
+        <p className="text-xs font-bold tracking-[.3em] text-white/50 text-center">{(Object.keys(DEPTS) as DeptKey[]).map(k => view(k).period.toUpperCase()).filter((p, i, a) => a.indexOf(p) === i).join(' · ')}</p>
         <h1 className="text-center font-black text-4xl sm:text-5xl mt-2 leading-tight">Maintenance Cost</h1>
         <h2 className="text-center font-bold text-xl sm:text-2xl mt-2 text-white/85">Choose a department</h2>
         <p className="text-center text-white/60 mt-2 text-sm sm:text-base">Same analysis for both: summary, service, spare, machines, month-wise drill-down and year compare. Motor service is inside Electrical.</p>

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import data from '../departments/electrical/data.json'
+import all from '../data/electrical.json'
 import { aggregate, groups, monthly, rs, rsFull, unitCost, sum, type Row } from './metrics'
-const rows = data as Row[]
+const rows = (all as Row[]).filter(r => r.year === 2026)
 const svc = rows.filter(r => r.type === 'Service'), spr = rows.filter(r => r.type === 'Spare')
 
 describe('Indian money format', () => {
