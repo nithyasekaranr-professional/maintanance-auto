@@ -35,3 +35,12 @@ describe('2024 vs 2025 vs 2026 details text (Motor service)', () => {
     }
   })
 })
+
+describe('details text names the years it compares', () => {
+  it('says 2027 / 2026 when those are the years', () => {
+    const b = view('electrical').rows.slice(0, 1).map(r => ({ ...r, year: 2027 }))
+    const x = explainChange('x', 'Item', [], b, [1], [2026, 2027])
+    expect(x.lines[0]).toMatch(/New in 2027/)
+    expect(x.lines.join(' ') + x.action).not.toMatch(/2025/)
+  })
+})

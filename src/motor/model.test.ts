@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL, bandOf, jobsOf, priceGaps, quickReturns, repeatUnits, summarise, total, unitKey } from './model'
+import { ALL, bandOf, CURRENT, jobsOf, LIKE_MONTHS, likeMonthsOf, priceGaps, quickReturns, repeatUnits, summarise, total, unitKey, YEARS, yearsOf } from './model'
 
 // Month totals written in the register (its "Total" rows); the builder checks all 34 months, these are spot checks.
 const REGISTER = { 2026: { 1: 8593, 2: 37634, 4: 55267, 9: 155189, 10: 21911 }, 2025: { 1: 54960, 4: 42591, 10: 40765 }, 2024: { 1: 29041, 11: 32909 } } as Record<number, Record<number, number>>
@@ -61,5 +61,20 @@ describe('rules', () => {
   })
   it('price gaps are never negative', () => {
     for (const g of priceGaps(jobsOf(2026))) { expect(g.saving).toBeGreaterThanOrEqual(0); expect(g.vendors.length).toBeGreaterThanOrEqual(2) }
+  })
+})
+
+describe('motor years come from the register', () => {
+  it('lists every year in the register, newest first, and the newest is the current year', () => {
+    expect(YEARS).toEqual([2026, 2025, 2024])
+    expect(CURRENT).toBe(2026)
+  })
+  it('compares only months every year has, leaving out newest-year months where every motor is still out', () => {
+    expect(LIKE_MONTHS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  })
+  it('a 2027 register line makes 2027 the newest year', () => {
+    const j = { ...ALL[0], year: 2027, month: 1, status: 'Received' as const }
+    expect(yearsOf([...ALL, j])).toEqual([2027, 2026, 2025, 2024])
+    expect(likeMonthsOf([...ALL, j])).toEqual([1])
   })
 })

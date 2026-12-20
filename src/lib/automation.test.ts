@@ -16,3 +16,11 @@ describe('no frozen (hand-written) parts', () => {
     })
   }
 })
+
+describe('no year written in the code (years come from the data)', () => {
+  const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+  it('no 2024-2027 literal outside comments', () => {
+    const hits = src.filter(f => /\b202[4-7]\b/.test(code(f.text))).map(f => f.p.replace(/.*[\\/]src[\\/]/, ''))
+    expect(hits).toEqual([])
+  })
+})

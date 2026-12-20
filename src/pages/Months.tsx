@@ -118,7 +118,7 @@ export default function Months() {
 
   const over = {
     grid: { left: 6, right: 8, top: 30, bottom: 4, containLabel: true },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any[]) => { const x = T[ps[0].dataIndex]; return fmtTip([['Service', rs(x.svc)], ['Spare', rs(x.spr)], ['Total', rs(x.t)], ['Share of total', pct(grand ? x.t / grand : 0)]], MONTHS[x.m - 1] + ' 2026') } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any[]) => { const x = T[ps[0].dataIndex]; return fmtTip([['Service', rs(x.svc)], ['Spare', rs(x.spr)], ['Total', rs(x.t)], ['Share of total', pct(grand ? x.t / grand : 0)]], MONTHS[x.m - 1] + ' ' + dept.year) } },
     xAxis: { type: 'category', data: T.map(x => MONTHS[x.m - 1]), ...axisStyle(c) },
     yAxis: { type: 'value', ...axisStyle(c), axisLabel: { color: c.sub, fontSize: 10, formatter: (v: number) => rs(v).replace('Rs ', '') } },
     series: [{ type: 'bar', barMaxWidth: 40, data: T.map(x => ({ value: x.t, itemStyle: { color: x.m === month ? c.series[0] : c.series[0] + '66', borderRadius: [6, 6, 0, 0], borderColor: x.m === peak.m ? c.warn : 'transparent', borderWidth: x.m === peak.m ? 2 : 0 } })),

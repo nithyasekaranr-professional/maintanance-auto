@@ -16,14 +16,29 @@ export interface Job {
 }
 
 export const ALL = raw as Job[]
-export const YEARS = [2026, 2025, 2024] as const
-export type Year = (typeof YEARS)[number]
-export const CURRENT: Year = 2026
+/** Every year in the register, newest first (a new sheet such as 2027 shows up by itself). */
+export const yearsOf = (js: { year: number }[]) => [...new Set(js.map(j => j.year))].sort((a, b) => b - a)
+export const YEARS = yearsOf(ALL)
+export type Year = number
+/** The newest year in the register */
+export const CURRENT: Year = YEARS[0]
 export const jobsOf = (y: number) => ALL.filter(j => j.year === y)
 /** months that have at least one line in the year */
 export const monthsOf = (y: number) => [...new Set(jobsOf(y).map(j => j.month))].sort((a, b) => a - b)
-/** Jan-Oct: the same months in every year (2026 November only has jobs still open) */
-export const LIKE_MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+/**
+ * Months compared across the years: the months every year's register covers (from its first to its last month; a month
+ * with no motor sent counts as zero), without the newest year's last months in which every motor is still out for repair.
+ */
+export function likeMonthsOf(js: Job[]): number[] {
+  const ys = yearsOf(js), newest = ys[0]
+  const span = ys.map(y => js.filter(j => j.year === y && (y !== newest || j.status !== 'In progress')).map(j => j.month))
+  const lo = Math.max(...span.map(ms => Math.min(...ms))), hi = Math.min(...span.map(ms => Math.max(...ms)))
+  return Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => lo + i)
+}
+export const LIKE_MONTHS = likeMonthsOf(ALL)
+/** Years for the compare page, oldest first; LAST = newest, PREV = the one before it, FIRST = the oldest. */
+export const CMP_YEARS = [...YEARS].reverse()
+export const LAST = CMP_YEARS[CMP_YEARS.length - 1], PREV = CMP_YEARS[Math.max(0, CMP_YEARS.length - 2)], FIRST = CMP_YEARS[0]
 
 export const cost = (j: Job) => j.amount ?? 0
 export const total = (js: Job[]) => sum(js.map(cost))

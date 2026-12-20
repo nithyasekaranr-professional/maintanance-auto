@@ -5,7 +5,6 @@ import { Badge, Drawer, Stat } from '../components/ui'
 import { hbar } from '../lib/charts'
 import { MONTHS, pct, rs, rsFull } from '../lib/metrics'
 import { useMotor } from './context'
-import { useShowPrev } from './prev'
 import { ALL, bandOf, dateText, group, monthlyCost, monthlyCount, quickReturns, repeatUnits, summarise, YEARS, type Job } from './model'
 import { explain, type Pick } from './explain'
 import { amt, JobsTable } from './parts'
@@ -20,7 +19,7 @@ const DIMS: [string, (j: Job) => string][] = [['Fault', j => j.fault], ['Vendor'
 export function DetailDrawer({ pick, onClose, onPick }: { pick: Pick | null; onClose: () => void; onPick?: (p: Pick) => void }) {
   const { jobs, months, year } = useMotor()
   const { c } = useApp()
-  const show = useShowPrev()
+  const show = YEARS.length > 1
   const sub = useMemo(() => (pick ? jobs.filter(pick.match).sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0)) : []), [pick, jobs])
   if (!pick) return null
   const S = summarise(sub), A = summarise(jobs)
@@ -43,7 +42,7 @@ export function DetailDrawer({ pick, onClose, onPick }: { pick: Pick | null; onC
       { name: 'Motors', type: 'line', yAxisIndex: 1, data: mn, smooth: true, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2, color: c.spr }, itemStyle: { color: c.spr } },
     ],
   }
-  // the same thing in the other years, same months (only while the 2024 & 2025 option is on)
+  // the same thing in the other years of the register, same months
   const years = show && !pick.noYears ? YEARS.map(y => { const js = ALL.filter(j => j.year === y && months.includes(j.month) && pick.match(j)); return { y, S: summarise(js) } }) : []
   const dims = DIMS.filter(([k]) => k !== pick.kind).slice(0, 3)
 

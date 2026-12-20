@@ -92,7 +92,7 @@ export default function Landing() {
   const [sp] = useSearchParams()
   const pre = sp.get('open') // #/?open=mechanical plays the intro straight away (shareable link)
   const [go, setGo] = useState<DeptKey | null>(pre && pre in DEPTS ? (pre as DeptKey) : null)
-  useEffect(() => { document.documentElement.dataset.theme = 'dark'; document.title = 'Maintenance Cost Insights - 2026' }, [])
+  useEffect(() => { document.documentElement.dataset.theme = 'dark'; document.title = 'Maintenance Cost Insights' }, [])
   useEffect(() => {
     if (!go) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -128,7 +128,7 @@ export default function Landing() {
                 <div className="text-xs font-bold tracking-[.25em] opacity-70">{d.icon} DEPARTMENT</div>
                 <div className="font-black text-3xl sm:text-4xl mt-1">{d.name}</div>
                 <div className="font-extrabold text-2xl sm:text-3xl mt-4 tabular-nums">{rs(total)}</div>
-                <div className="text-sm opacity-70">total maintenance cost · {monthRange} 2026 · {rows} bill lines</div>
+                <div className="text-sm opacity-70">total maintenance cost · {monthRange} {d.year} · {rows} bill lines</div>
                 <div className="grid grid-cols-2 gap-2 mt-5 text-xs">
                   <div className="mi-pill"><b>{Math.round(svcShare * 100)}%</b><span>service</span></div>
                   <div className="mi-pill"><b>{Math.round(sprShare * 100)}%</b><span>spare</span></div>

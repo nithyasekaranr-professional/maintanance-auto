@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
-import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AppProvider, useApp } from '../theme'
 import { MONTHS } from '../lib/metrics'
 import { MOTOR_ROOT, MotorProvider, useMotor } from './context'
-import { setShowPrev, useShowPrev } from './prev'
-import { CURRENT, type Year } from './model'
+import { CMP_YEARS, CURRENT, YEARS, type Year } from './model'
 import Overview from './pages/Overview'
 import Faults from './pages/Faults'
 import Machines from './pages/Machines'
@@ -19,18 +18,12 @@ const SUBS = /^\/(faults|machines|vendors|months|insights)?$/
 function MotorLayout() {
   const { year, base, avail, from, to, setRange } = useMotor()
   const { mode, toggle } = useApp()
-  const show = useShowPrev()
-  const nav = useNavigate()
   const loc = useLocation()
   const sub = loc.pathname.slice(base.length)
   const isPrev = year !== CURRENT
   useEffect(() => { document.title = `Electrical - Motor Service ${year}` }, [year])
-  const links = [...LINKS, ...(show && !isPrev ? [['/compare', '2024 · 25 · 26', '⇆']] : [])]
-  const yearPath = (y: number) => `${y === CURRENT ? MOTOR_ROOT : `${MOTOR_ROOT}/${y}`}${SUBS.test(sub) ? sub : ''}`
-  const flip = () => {
-    if (show) { setShowPrev(false); if (isPrev || sub === '/compare') nav(MOTOR_ROOT) }
-    else setShowPrev(true)
-  }
+  const links = [...LINKS, ...(YEARS.length > 1 && !isPrev ? [['/compare', CMP_YEARS.map(y => String(y).slice(2)).join(' · '), '⇆']] : [])]
+  const yearPath = (y: number) => `${y === CURRENT ? MOTOR_ROOT : `${MOTOR_ROOT}/year/${y}`}${SUBS.test(sub) ? sub : ''}`
   const period = avail.length ? `${MONTHS[avail[0] - 1]} - ${MONTHS[avail[avail.length - 1] - 1]} ${year}` : String(year)
 
   return (
@@ -42,17 +35,13 @@ function MotorLayout() {
               <Link to="/electrical" title="Back to the Electrical department" className="w-10 h-10 rounded-xl grid place-items-center text-xl font-black" style={{ background: 'linear-gradient(135deg,#f47230,#f2a600)' }}>⚡</Link>
               <div>
                 <h1 className="font-extrabold text-lg sm:text-xl leading-none">Motor Service · Electrical</h1>
-                <p className="text-xs text-white/70 mt-1">Electrical department · motor service register · {period}{isPrev && <b className="year-tag">{year} data</b>}</p>
+                <p className="text-xs text-white/70 mt-1">Electrical department · motor service register · {period}{isPrev && <b className="year-tag">earlier year</b>}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button className={`y25-toggle ${show ? 'on' : ''}`} onClick={flip} aria-pressed={show}
-                title={show ? 'Hide all 2024 and 2025 data' : 'Show the 2024 and 2025 data: compare with 2026 and view each year on its own'}>
-                <span className="dot" />2024 &amp; 2025 data {show ? 'ON' : 'OFF'}
-              </button>
-              {show && (
+              {YEARS.length > 1 && (
                 <div className="year-seg" role="group" aria-label="Year">
-                  {[2026, 2025, 2024].map(y => <Link key={y} to={yearPath(y)} className={year === y ? 'on' : ''}>{y}</Link>)}
+                  {YEARS.map(y => <Link key={y} to={yearPath(y)} className={year === y ? 'on' : ''}>{y}</Link>)}
                 </div>)}
               <label className="text-xs text-white/70 hidden sm:block">Months</label>
               <select className="sel" aria-label="From month" value={from} onChange={e => setRange(+e.target.value, to)}>{avail.map(m => <option key={m} value={m}>{MONTHS[m - 1]}</option>)}</select>
@@ -79,8 +68,7 @@ function MotorLayout() {
 }
 
 function MotorYear({ year }: { year: Year }) {
-  const show = useShowPrev()
-  if (year !== CURRENT && !show) return <Navigate to={MOTOR_ROOT} replace />
+  if (!YEARS.includes(year)) return <Navigate to={MOTOR_ROOT} replace />
   const isPrev = year !== CURRENT
   return (
     <MotorProvider key={year} year={year}>
@@ -92,8 +80,8 @@ function MotorYear({ year }: { year: Year }) {
           <Route path="vendors" element={<Vendors />} />
           <Route path="months" element={<Months />} />
           <Route path="insights" element={<Insights />} />
-          {!isPrev && show && <Route path="compare" element={<Compare />} />}
-          <Route path="*" element={<Navigate to={isPrev ? `${MOTOR_ROOT}/${year}` : MOTOR_ROOT} replace />} />
+          {!isPrev && YEARS.length > 1 && <Route path="compare" element={<Compare />} />}
+          <Route path="*" element={<Navigate to={isPrev ? `${MOTOR_ROOT}/year/${year}` : MOTOR_ROOT} replace />} />
         </Route>
       </Routes>
     </MotorProvider>
@@ -101,9 +89,8 @@ function MotorYear({ year }: { year: Year }) {
 }
 
 /**
- * Part of the Electrical department: /electrical/motor/... = 2026, /electrical/motor/2025/... and /electrical/motor/2024/...
- * only while the "2024 & 2025 data" option is on. main.tsx mounts each year on its own route and passes `year`, so the
- * department routes (":dept/*", ":dept/2025/*") never catch these paths. Old /motor/... links are sent here.
+ * Part of the Electrical department: /electrical/motor/... = the newest year of the register,
+ * /electrical/motor/year/<y>/... = another year. main.tsx mounts the year routes before the department routes.
  */
 export default function MotorRoute({ year = CURRENT }: { year?: Year }) {
   return (

@@ -3,12 +3,12 @@ import { useApp } from '../../theme'
 import { Card, Chart, axisStyle, fmtTip } from '../../components/Chart'
 import { Badge } from '../../components/ui'
 import { MONTHS, pct, rs } from '../../lib/metrics'
-import { group, jobsOf, LIKE_MONTHS, monthlyCost, quickReturns, summarise, total, type Job } from '../model'
+import { CMP_YEARS, FIRST, group, jobsOf, LAST, LIKE_MONTHS, monthlyCost, monthsOf, PREV, quickReturns, summarise, total, type Job } from '../model'
 import { YearsDrawer } from '../compareDetail'
 import type { Pick } from '../explain'
 import { Caption } from '../parts'
 
-const YRS = [2024, 2025, 2026] as const
+const YRS = CMP_YEARS
 const like = (y: number) => jobsOf(y).filter(j => LIKE_MONTHS.includes(j.month))
 const chg = (a: number, b: number) => (a ? (b - a) / a : null)
 
@@ -24,7 +24,7 @@ export default function Compare() {
   const { c } = useApp()
   const J = useMemo(() => Object.fromEntries(YRS.map(y => [y, like(y)])) as Record<number, Job[]>, [])
   const S = Object.fromEntries(YRS.map(y => [y, summarise(J[y])])) as Record<number, ReturnType<typeof summarise>>
-  const col = { 2024: c.series[6], 2025: c.series[3], 2026: c.series[0] } as Record<number, string>
+  const col = Object.fromEntries(YRS.map((y, i) => [y, y === LAST ? c.series[0] : [c.series[6], c.series[3], c.series[4], c.series[5]][i % 4]])) as Record<number, string>
   const range = `${MONTHS[LIKE_MONTHS[0] - 1]} - ${MONTHS[LIKE_MONTHS[LIKE_MONTHS.length - 1] - 1]}`
   const [pick, setPick] = useState<Pick | null>(null)
   const quickSet = useMemo(() => new Set(YRS.flatMap(y => quickReturns(J[y]))), [J])
@@ -49,17 +49,17 @@ export default function Compare() {
     ['Turnaround, middle (days)', y => S[y].leadMedian ?? 0, n => (n ? String(Math.round(n)) : 'n/a'), true],
     ['Lines with a receiving date', y => S[y].leadN, n => String(n), false],
   ]
-  // biggest movers by plant area, 2026 vs 2025
+  // biggest movers by plant area, newest year vs the one before
   const areaNames = [...new Set(YRS.flatMap(y => J[y].map(j => j.area)))]
   const areaBy = (y: number, a: string) => total(J[y].filter(j => j.area === a))
-  const movers = areaNames.map(a => ({ a, d: areaBy(2026, a) - areaBy(2025, a) })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))
-  const openAmt = total(J[2026].filter(j => j.status === 'In progress'))
-  const d25 = chg(S[2025].cost, S[2026].cost), d24 = chg(S[2024].cost, S[2026].cost)
+  const movers = areaNames.map(a => ({ a, d: areaBy(LAST, a) - areaBy(PREV, a) })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))
+  const openAmt = total(J[LAST].filter(j => j.status === 'In progress'))
+  const d25 = chg(S[PREV].cost, S[LAST].cost), d24 = chg(S[FIRST].cost, S[LAST].cost)
   const lines = [
-    `${range} 2026 motor service cost is ${rs(S[2026].cost)}: ${d25 !== null ? `${d25 >= 0 ? 'up' : 'down'} ${pct(Math.abs(d25), 0)} on ${range} 2025 (${rs(S[2025].cost)})` : ''} and ${d24 !== null ? `${d24 >= 0 ? 'up' : 'down'} ${pct(Math.abs(d24), 0)} on 2024 (${rs(S[2024].cost)})` : ''}.`,
-    `Motors sent: ${S[2024].n} (2024), ${S[2025].n} (2025), ${S[2026].n} (2026). The rise in cost comes ${S[2026].n > S[2025].n ? 'mainly from more motors going out' : 'from dearer jobs'}; the average per motor serviced is ${rs(S[2024].avg)}, ${rs(S[2025].avg)} and ${rs(S[2026].avg)}.`,
+    `${range} ${LAST} motor service cost is ${rs(S[LAST].cost)}: ${d25 !== null ? `${d25 >= 0 ? 'up' : 'down'} ${pct(Math.abs(d25), 0)} on ${range} ${PREV} (${rs(S[PREV].cost)})` : 'nothing to compare in the year before'}${FIRST !== PREV && d24 !== null ? ` and ${d24 >= 0 ? 'up' : 'down'} ${pct(Math.abs(d24), 0)} on ${FIRST} (${rs(S[FIRST].cost)})` : ''}.`,
+    `Motors sent: ${YRS.map(y => `${S[y].n} (${y})`).join(', ')}. ${S[LAST].cost >= S[PREV].cost ? 'The rise in cost' : 'The fall in cost'} comes ${S[LAST].n > S[PREV].n === S[LAST].cost >= S[PREV].cost ? `mainly from ${S[LAST].n > S[PREV].n ? 'more' : 'fewer'} motors going out` : `from ${S[LAST].cost >= S[PREV].cost ? 'dearer' : 'cheaper'} jobs`}; the average per motor serviced is ${YRS.map(y => rs(S[y].avg)).join(', ')}.`,
     'AREAS',
-    ...(openAmt ? [`2026 includes ${rs(openAmt)} on jobs still in progress. Without them, 2026 is ${rs(S[2026].cost - openAmt)} (${(() => { const x = chg(S[2025].cost, S[2026].cost - openAmt); return x === null ? '-' : `${x >= 0 ? '+' : ''}${pct(x, 0)} vs 2025` })()}).`] : []),
+    ...(openAmt ? [`${LAST} includes ${rs(openAmt)} on jobs still in progress. Without them, ${LAST} is ${rs(S[LAST].cost - openAmt)} (${(() => { const x = chg(S[PREV].cost, S[LAST].cost - openAmt); return x === null ? '-' : `${x >= 0 ? '+' : ''}${pct(x, 0)} vs ${PREV}` })()}).`] : []),
   ]
 
   const lineChart = {
@@ -69,7 +69,7 @@ export default function Compare() {
     xAxis: { type: 'category', triggerEvent: true, data: LIKE_MONTHS.map(m => MONTHS[m - 1]), ...axisStyle(c) },
     yAxis: { type: 'value', ...axisStyle(c), axisLabel: { color: c.sub, fontSize: 10, formatter: (v: number) => rs(v).replace('Rs ', '') } },
     series: YRS.map(y => ({ name: String(y), type: 'bar', data: monthlyCost(J[y], LIKE_MONTHS), barGap: '8%', barMaxWidth: 14,
-      itemStyle: { color: col[y], opacity: y === 2026 ? 1 : 0.75, borderRadius: [3, 3, 0, 0] } })),
+      itemStyle: { color: col[y], opacity: y === LAST ? 1 : 0.75, borderRadius: [3, 3, 0, 0] } })),
   }
   const mix = (key: (j: Job) => string, valueOf: (js: Job[]) => number) => {
     const names = group(YRS.flatMap(y => J[y]), key).map(g => g.name)
@@ -89,27 +89,27 @@ export default function Compare() {
     legend: { data: YRS.map(String), top: 0, right: 56 },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: number) => rs(v) },
     xAxis: { type: 'value', ...axisStyle(c), axisLabel: { color: c.sub, fontSize: 10, formatter: (v: number) => rs(v).replace('Rs ', '') } },
-    yAxis: { type: 'category', inverse: true, data: areaNames.sort((a, b) => areaBy(2026, b) - areaBy(2026, a)), ...axisStyle(c), axisLabel: { color: c.text, fontSize: 10, width: 150, overflow: 'truncate' } },
+    yAxis: { type: 'category', inverse: true, data: areaNames.sort((a, b) => areaBy(LAST, b) - areaBy(LAST, a)), ...axisStyle(c), axisLabel: { color: c.text, fontSize: 10, width: 150, overflow: 'truncate' } },
     series: YRS.map(y => ({ name: String(y), type: 'bar', barMaxWidth: 10, itemStyle: { color: col[y], borderRadius: [0, 4, 4, 0] }, data: areaNames.map(a => areaBy(y, a)) })),
   }
 
   return (
     <div className="space-y-5">
-      <Card title={`2024 vs 2025 vs 2026 · same months (${range})`} sub="Only the same months are compared. November 2026 has only motors still out for repair, so Nov and Dec are left out of every year. Click any row, bar or name for its details." delay={0}
+      <Card title={`${YRS.join(' vs ')} · same months (${range})`} sub={`Only the months every year covers are compared (${range}); later months of ${LAST} with only motors still out for repair are left out. ${monthsOf(LAST).some(m => !LIKE_MONTHS.includes(m)) || monthsOf(PREV).some(m => !LIKE_MONTHS.includes(m)) ? 'The other months are not in these figures. ' : ''}Click any row, bar or name for its details.`} delay={0}
         right={<Badge tone="amber">like for like</Badge>}>
-        <ul className="space-y-2 text-sm leading-snug">{lines.map((l, i) => <li key={i} className="flex gap-2"><span>▸</span><span>{l !== 'AREAS' ? l : <>Biggest change by area, 2026 vs 2025: {movers.slice(0, 3).map((m, k) => <span key={m.a}>{k ? '; ' : ''}<button className="font-semibold underline decoration-dotted" onClick={() => setPick(byArea(m.a))}>{m.a}</button> {m.d >= 0 ? '+' : '-'}{rs(Math.abs(m.d))}</span>)}.</>}</span></li>)}</ul>
+        <ul className="space-y-2 text-sm leading-snug">{lines.map((l, i) => <li key={i} className="flex gap-2"><span>▸</span><span>{l !== 'AREAS' ? l : <>Biggest change by area, {LAST} vs {PREV}: {movers.slice(0, 3).map((m, k) => <span key={m.a}>{k ? '; ' : ''}<button className="font-semibold underline decoration-dotted" onClick={() => setPick(byArea(m.a))}>{m.a}</button> {m.d >= 0 ? '+' : '-'}{rs(Math.abs(m.d))}</span>)}.</>}</span></li>)}</ul>
       </Card>
       <Card title="Year against year" sub="Click a row for the motors behind it, year by year" delay={60}>
         <div className="mo-scroll"><table className="mo-tbl">
-          <thead><tr><th>{range}</th>{YRS.map(y => <th key={y} className="r">{y}</th>)}<th className="r">2026 vs 2025</th><th className="r">2026 vs 2024</th></tr></thead>
+          <thead><tr><th>{range}</th>{YRS.map(y => <th key={y} className="r">{y}</th>)}<th className="r">{LAST} vs {PREV}</th>{FIRST !== PREV && <th className="r">{LAST} vs {FIRST}</th>}</tr></thead>
           <tbody>{metrics.map(([name, f, fmt, low]) => (
             <tr key={name} className="mo-click" title="Click for details" onClick={() => setPick(rowPick[name] ?? all)}><td className="font-semibold">{name}</td>{YRS.map(y => <td key={y} className="r">{fmt(f(y))}</td>)}
-              <td className="r"><Delta a={f(2025)} b={f(2026)} lowerIsBetter={low} /></td><td className="r"><Delta a={f(2024)} b={f(2026)} lowerIsBetter={low} /></td></tr>))}</tbody>
+              <td className="r"><Delta a={f(PREV)} b={f(LAST)} lowerIsBetter={low} /></td>{FIRST !== PREV && <td className="r"><Delta a={f(FIRST)} b={f(LAST)} lowerIsBetter={low} /></td>}</tr>))}</tbody>
         </table></div>
-        <Caption>Green = better for the plant (lower cost, fewer failures, faster return). 2024 has few receiving dates, so its turnaround is based on {S[2024].leadN} lines only.</Caption>
+        <Caption>Green = better for the plant (lower cost, fewer failures, faster return). Turnaround uses only lines with a receiving date ({YRS.map(y => `${y}: ${S[y].leadN}`).join(', ')}).</Caption>
       </Card>
       <div className="grid lg:grid-cols-2 gap-5">
-        <Card lift title="Cost month by month" sub="Each month in 2024, 2025 and 2026 · click a month"><Chart option={lineChart} height={300} name="motor-compare-months" onAxisClick={i => openMonth(LIKE_MONTHS[i])} onClick={p => p.componentType === 'xAxis' && openMonth(MONTHS.indexOf(p.value) + 1)} /></Card>
+        <Card lift title="Cost month by month" sub={`Each month in ${YRS.join(', ')} · click a month`}><Chart option={lineChart} height={300} name="motor-compare-months" onAxisClick={i => openMonth(LIKE_MONTHS[i])} onClick={p => p.componentType === 'xAxis' && openMonth(MONTHS.indexOf(p.value) + 1)} /></Card>
         <Card lift title="Cost by plant area" sub="Click an area"><Chart option={areaBars} height={320} name="motor-compare-area" onClick={p => setPick(byArea(p.name ?? p.value))} /></Card>
         <Card lift title="Fault mix (share of motors)" sub="Click a coloured part"><Chart option={mix(j => j.fault, js => js.length)} height={290} name="motor-compare-fault" onClick={p => p.seriesName && setPick({ kind: 'Fault', name: p.seriesName, match: j => j.fault === p.seriesName })} /></Card>
         <Card lift title="Vendor mix (share of cost)" sub="Click a coloured part"><Chart option={mix(j => j.vendor, total)} height={290} name="motor-compare-vendor" onClick={p => p.seriesName && setPick({ kind: 'Vendor', name: p.seriesName, match: j => j.vendor === p.seriesName })} /></Card>

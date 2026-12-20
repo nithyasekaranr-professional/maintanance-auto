@@ -50,7 +50,7 @@ export default function UpdateData() {
             <li>Make the file: SAP export with the columns below (or the motor register as it is). The Excel format above shows the layout and an example.</li>
             <li>Press <b>Upload</b> for the right department. GitHub opens the upload folder (sign in with an account that can edit the project).</li>
             <li>Drag the <b>.xlsx</b> into the page and press <b>Commit changes</b>.</li>
-            <li>Wait about 3 minutes and reload this site. The header shows the new period, e.g. <b>Jan - Dec 2026</b>.</li>
+            <li>Wait about 3 minutes and reload this site. The header shows the new period and any new year.</li>
             <li>To see progress or a problem: <a className="underline" href={`${REPO}/actions`} target="_blank" rel="noreferrer">GitHub › Actions</a>. Green tick = done. Red cross = the file was not in the right format; the site keeps its last version, so fix the file and upload it again.</li>
           </ol>
         </div>
@@ -66,7 +66,7 @@ export default function UpdateData() {
         <div className="rounded-2xl p-5 border border-white/15 text-sm text-white/80 space-y-1.5" style={{ background: 'rgba(255,255,255,.05)' }}>
           <h2 className="font-extrabold text-xl text-white">What the site does with it</h2>
           <p>• New lines are sorted into machine, category and purpose the same way as the lines already here: the same description gets the same answer; anything new goes through the department's name rules. A new part that fits no rule shows as "Other" and is listed in the update log.</p>
-          <p>• Months, period labels, the same-months 2025 comparison and the savings amounts follow the data. The savings idea texts stay as written for Jan-Oct; their amounts are scaled to the new months.</p>
+          <p>• Months, period labels, the year switch and the year compare follow the data.</p>
           <p>• Lines of any year are added; a new year shows up in the year switch by itself.</p>
           <p>• A new motor register also re-runs the payment check against SAP (Motor service › Vendors).</p>
         </div>
