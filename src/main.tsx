@@ -19,7 +19,7 @@ import './index.css'
 /**
  * /electrical/... or /mechanical/...: the newest year in the data.
  * /electrical/year/<y>/...: another year of the data, same pages.
- * .../compare: the viewed year against the nearest earlier year in the data.
+ * .../compare: the viewed year against another year of the data (?with=<year>, default the year before).
  */
 function DeptRoute() {
   const { dept: k, year: y } = useParams()
@@ -38,7 +38,7 @@ function DeptRoute() {
           <Route path="spare" element={<Analysis type="Spare" />} />
           <Route path="machines" element={<Machines />} />
           <Route path="months" element={<Months />} />
-          {here.prev && <Route path="compare" element={<Compare />} />}
+          {here.years.length > 1 && <Route path="compare" element={<Compare />} />}
           <Route path="*" element={<Navigate to={here.base} replace />} />
         </Route>
       </Routes>

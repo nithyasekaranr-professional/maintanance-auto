@@ -1,7 +1,15 @@
-// Helpers for comparing a year with the year before it. The years come from the data.
+// Helpers for comparing two years. The years come from the data.
 
 /** Where a thing stands across the two years. */
 export type Status = 'both' | 'new' | 'gone'
+/** The year to compare the viewed year with: the chosen one when it is another year in the data, else the nearest earlier year (nearest later one for the oldest year). */
+export function otherYear(years: number[], viewed: number, chosen?: number): number | undefined {
+  if (chosen !== undefined && chosen !== viewed && years.includes(chosen)) return chosen
+  const earlier = years.filter(y => y < viewed), later = years.filter(y => y > viewed)
+  return earlier.length ? Math.max(...earlier) : later.length ? Math.min(...later) : undefined
+}
+/** The two years, earlier first (earlier = grey, later = coloured on every chart). */
+export const orderPair = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a])
 /** Months both years have, in order (a year that has only January is compared on January). */
 export const commonMonths = (a: number[], b: number[]) => a.filter(m => b.includes(m)).sort((x, y) => x - y)
 /** "In both years", "New in 2027", "Only in 2026" for the years being compared. */

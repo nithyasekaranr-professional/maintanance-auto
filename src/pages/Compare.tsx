@@ -1,18 +1,19 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useApp, type Pal } from '../theme'
 import { axisStyle, Card, Chart, fmtTip } from '../components/Chart'
 import { Badge, Drawer, Stat, Tabs, Tip } from '../components/ui'
 import { aggregate, groupBy, MONTHS, pct, rs, rsFull, sum, type CountMode, type Row } from '../lib/metrics'
-import { dept } from '../departments'
-import { commonMonths, matchKey, statusLabel, type Status as CmpStatus } from '../lib/compare'
+import { dept, view } from '../departments'
+import { commonMonths, matchKey, orderPair, otherYear, statusLabel, type Status as CmpStatus } from '../lib/compare'
 import { explainChange } from '../lib/compareExplain'
 import { Grid, Table } from './Drawers'
 
 type Dim = 'Categories' | 'Machines' | 'Vendors' | 'Items' | 'Purposes'
 type TypeF = 'All' | 'Service' | 'Spare'
-/** The two years compared: the viewed year (B) and the nearest earlier year in the data (A). */
-const YA = () => String(dept.prev?.year ?? ''), YB = () => String(dept.year)
+/** The two years compared, earlier first (A = grey, B = coloured). Set by Compare before its parts render. */
+let PAIR: [number, number] = [0, 0]
+const YA = () => String(PAIR[0]), YB = () => String(PAIR[1])
 const sorts = () => ['Biggest change', `By ${YB()} cost`, `By ${YA()} cost`, 'By purchases']
 const statuses = () => ['All', ...(['both', 'new', 'gone'] as CmpStatus[]).map(s => statusLabel(s, +YA(), +YB()))]
 
@@ -99,10 +100,24 @@ function pairBars(c: Pal, list: Cmp[], color: string) {
 
 export default function Compare() {
   const { rows: inRange, months: viewMonths, c } = useApp()
-  const prev = dept.prev!
-  const months = commonMonths(viewMonths, prev.months)
-  const rB = useMemo(() => inRange.filter(r => months.includes(r.month)), [inRange, months.join()])
-  const rA = useMemo(() => prev.rows.filter(r => months.includes(r.month)), [prev, months.join()])
+  const [params, setParams] = useSearchParams()
+  const go = useNavigate()
+  // one side is the viewed year (so the header month boxes apply), the other is chosen with ?with= (default: the year before)
+  const otherY = otherYear(dept.years, dept.year, params.get('with') ? Number(params.get('with')) : undefined)!
+  const other = useMemo(() => view(dept.key, otherY), [otherY])
+  PAIR = orderPair(dept.year, otherY)
+  const months = commonMonths(viewMonths, other.months)
+  const mine = useMemo(() => inRange.filter(r => months.includes(r.month)), [inRange, months.join()])
+  const theirs = useMemo(() => other.rows.filter(r => months.includes(r.month)), [other, months.join()])
+  const [rA, rB] = dept.year < otherY ? [mine, theirs] : [theirs, mine]
+  const older = dept.year < otherY ? dept : other
+  const pickViewed = (y: number) => go(`${view(dept.key, y).base}/compare${y === otherY ? '' : `?with=${otherY}`}`)
+  const pickOther = (y: number) => setParams(y === otherYear(dept.years, dept.year) ? {} : { with: String(y) })
+  const yearSel = (value: number, onPick: (y: number) => void, label: string, skip?: number) => (
+    <select aria-label={label} value={value} onChange={e => onPick(Number(e.target.value))}
+      className="mx-1 rounded-lg px-2 py-0.5 font-extrabold text-lg cursor-pointer" style={{ background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--line)' }}>
+      {[...dept.years].reverse().filter(y => y !== skip).map(y => <option key={y} value={y}>{y}</option>)}
+    </select>)
   const [dim, setDim] = useState<Dim>('Categories')
   const [typeF, setTypeF] = useState<TypeF>('All')
   const [sort, setSort] = useState('Biggest change')
@@ -146,8 +161,8 @@ export default function Compare() {
     <div className="space-y-5">
       <div className="card p-4 sm:p-5 fade-up flex flex-wrap items-start gap-3 justify-between">
         <div className="min-w-0">
-          <h2 className="font-extrabold text-xl">{dept.name}: {YA()} vs {YB()} <span className="sub font-semibold text-base">· {range} in both years</span></h2>
-          <p className="sub text-sm mt-1">Like-for-like: only the months both years have are compared ({range}). {prev.months.length > months.length && <>The other months of {YA()} are not used here - see them in the <Link className="underline" to={prev.base}>{YA()} view</Link>. </>}Use the month boxes in the header to compare a shorter period.</p>
+          <h2 className="font-extrabold text-xl flex flex-wrap items-center gap-y-1">{dept.name}: compare {yearSel(dept.year, pickViewed, 'First year')} with {yearSel(otherY, pickOther, 'Second year', dept.year)} <span className="sub font-semibold text-base ml-1">· {range} in both years</span></h2>
+          <p className="sub text-sm mt-1">Like-for-like: only the months both years have are compared ({range}). Grey = {YA()}, colour = {YB()}. {older.months.length > months.length && <>The other months of {older.year} are not used here - see them in the <Link className="underline" to={older.base}>{older.year} view</Link>. </>}Use the month boxes in the header to compare a shorter period.</p>
         </div>
       </div>
 
@@ -224,7 +239,7 @@ function CompareDrawer({ x, kind, range, months, onClose }: { x: Cmp | null; kin
   const vendP = pair(r => r.vendor.trim().toUpperCase(), rs_ => rs_[0].vendor)
   const machP = pair(r => r.mission, rs_ => rs_[0].mission)
   const typ = [...new Set([...x.rowsA, ...x.rowsB].map(r => r.type))]
-  const why = explainChange(x.name, kind, x.rowsA, x.rowsB, months)
+  const why = explainChange(x.name, kind, x.rowsA, x.rowsB, months, [+YA(), +YB()])
   const PairTable = ({ head, rows }: { head: string; rows: ReturnType<typeof pair> }) => (
     <Table max={340} head={[head, YA(), YB(), 'Change', `Docs ${YA().slice(2)} / ${YB().slice(2)}`]} rows={rows.map(p => ({ key: p.k, cells: [p.name, rs(p.a), <b>{rs(p.b)}</b>, <Delta a={p.a} b={p.b} />, `${p.nA} / ${p.nB}`] }))} />)
   return (

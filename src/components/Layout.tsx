@@ -17,7 +17,7 @@ export function Layout() {
 
   const links: string[][] = [
     ...LINKS,
-    ...(dept.prev ? [['/compare', `${dept.prev.year} vs ${dept.year}`, '⇆']] : []),   // the viewed year against the one before it
+    ...(dept.years.length > 1 ? [['/compare', 'Compare', '⇆']] : []),   // any two years of the data
     ...(dept.key === 'electrical' ? [['/motor', 'Motor service', '⟳']] : []),  // motor service register (own pages)
   ]
   const path = (p: string) => (p === '/motor' ? '/electrical/motor' : `${dept.base}${p === '/' ? '' : p}`)
