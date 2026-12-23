@@ -1,6 +1,7 @@
 // Rows uploaded in this browser, kept in IndexedDB (they stay on this computer and are never sent anywhere).
 import type { Row } from '../lib/metrics'
 import type { DeptKey } from '../departments'
+import { fromLegacy, rowsFor, type Batch } from './batches'
 
 const DB = 'mci-auto', STORE = 'uploads'
 function open(): Promise<IDBDatabase> {
@@ -19,7 +20,22 @@ function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T
   }))
 }
 
-/** Uploaded rows of one department ([] when none, or when the browser keeps no data). */
-export const loadUploads = (k: DeptKey) => run<Row[] | undefined>('readonly', s => s.get(k)).then(r => r ?? []).catch(() => [] as Row[])
-export const saveUploads = (k: DeptKey, rows: Row[]) => run('readwrite', s => s.put(rows, k))
+const LEGACY: DeptKey[] = ['electrical', 'mechanical']   // keys of the uploads saved before files were kept apart
+
+/** Every upload in this browser, one entry per file, oldest first ([] when none, or when the browser keeps no data). */
+export async function loadBatches(): Promise<Batch[]> {
+  try {
+    const saved = (await run<Batch[] | undefined>('readonly', s => s.get('batches'))) ?? []
+    const old = Object.fromEntries(await Promise.all(LEGACY.map(async k => [k, await run<Row[] | undefined>('readonly', s => s.get(k))] as const)))
+    const earlier = fromLegacy(old)
+    if (!earlier.length) return saved
+    const all = [...earlier, ...saved]          // moved over once, then the old keys are removed
+    await saveBatches(all)
+    await Promise.all(LEGACY.map(k => run('readwrite', s => s.delete(k))))
+    return all
+  } catch { return [] }
+}
+export const saveBatches = (b: Batch[]) => run('readwrite', s => s.put(b, 'batches'))
+/** Uploaded rows of one department. */
+export const loadUploads = async (k: DeptKey) => rowsFor(await loadBatches(), k)
 export const clearUploads = () => run('readwrite', s => s.clear())

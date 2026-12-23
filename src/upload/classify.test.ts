@@ -55,3 +55,10 @@ describe('site-format files (old data converted, and 2027)', () => {
     expect([x.date, x.docDate, x.lagDays, x.month]).toEqual(['2027-03', '', 0, 3])
   })
 })
+
+describe('documents skipped because they are already on the site', () => {
+  it('lists them, one entry per skipped line', () => {
+    const r = toRows([sap({ 'Document Number': seed[0].doc }), sap({ 'Document Number': seed[0].doc, 'Posting row': 2 })], seed, DEPTS.electrical)
+    expect(r.skippedDocs).toEqual([seed[0].doc, seed[0].doc])
+  })
+})

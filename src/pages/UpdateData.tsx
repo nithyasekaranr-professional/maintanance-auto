@@ -7,7 +7,9 @@ import { span } from '../lib/period'
 import { readSheets } from '../upload/readExcel'
 import { parseSap, OPTIONAL, REQUIRED, SITE_COLUMNS } from '../upload/sap'
 import { toRows, type Converted } from '../upload/classify'
-import { clearUploads, loadUploads, saveUploads } from '../upload/store'
+import { clearUploads, loadBatches, saveBatches } from '../upload/store'
+import { removeBatch, rowsFor, type Batch } from '../upload/batches'
+import { mergeUploads } from '../upload/merge'
 import { BRANCH, REPO } from '../site'
 
 const KEYS = Object.keys(DEPTS) as DeptKey[]
@@ -35,10 +37,11 @@ export default function UpdateData() {
   const [result, setResult] = useState<{ file: string; c: Converted } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [mine, setMine] = useState<Record<string, number>>({})
+  const [batches, setBatches] = useState<Batch[]>([])
   const [, redraw] = useState(0)
-  const refreshMine = () => Promise.all(KEYS.map(async k => [k, (await loadUploads(k)).length] as const)).then(e => setMine(Object.fromEntries(e)))
+  const refreshMine = () => loadBatches().then(setBatches)
   useEffect(() => { refreshMine() }, [])
+  const mine: Record<string, number> = Object.fromEntries(KEYS.map(k => [k, rowsFor(batches, k).length]))
 
   async function read(file: File) {
     setError(''); setResult(null); setBusy(true)
@@ -54,12 +57,22 @@ export default function UpdateData() {
   }
   async function add() {
     if (!result) return
-    const kept = await loadUploads(dept)
-    await saveUploads(dept, [...kept, ...result.c.added])
+    const b: Batch = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, dept, file: result.file, added: new Date().toISOString(), rows: result.c.added, skippedDocs: result.c.skippedDocs }
+    await saveBatches([...(await loadBatches()), b])
     setRows(dept, [...allRows(dept), ...result.c.added])
     setResult(null); refreshMine(); redraw(n => n + 1)
   }
+  /** Remove one uploaded file (after asking); the other files stay. */
+  async function remove(b: Batch) {
+    const { left, reupload } = removeBatch(await loadBatches(), b.id)
+    const warn = reupload.map(x => `\n\n${x.lines} line(s) of "${x.file}" were skipped because this file already had them. They will not be on the site after this - upload "${x.file}" again to add them.`).join('')
+    if (!window.confirm(`Remove "${b.file}" (${DEPTS[b.dept].name}, ${b.rows.length} lines, ${monthsText(b.rows)})?\n\nThe other uploaded files stay.${warn}`)) return
+    await saveBatches(left)
+    setRows(b.dept, mergeUploads(seedRows(b.dept), rowsFor(left, b.dept)))
+    refreshMine(); redraw(n => n + 1)
+  }
   async function removeAll() {
+    if (!window.confirm(`Remove all ${batches.length} uploaded file(s)? The site goes back to its published data.`)) return
     await clearUploads()
     KEYS.forEach(k => setRows(k, seedRows(k)))
     refreshMine(); redraw(n => n + 1)
@@ -116,11 +129,20 @@ export default function UpdateData() {
                 ? <button className="mi-open" onClick={add}>Add these {c.added.length} lines to the site <span>→</span></button>
                 : <p className="text-white/70">Nothing new to add.</p>}
             </div>)}
-          {Object.values(mine).some(n => n > 0) && (
-            <div className="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center gap-3 text-sm">
-              <span className="text-white/75">Uploaded in this browser: {KEYS.filter(k => mine[k]).map(k => `${DEPTS[k].name} ${mine[k]} lines`).join(', ')}.</span>
-              {KEYS.map(k => <Link key={k} to={`/${k}`} className="dept-switch">Open {DEPTS[k].name} →</Link>)}
-              <button className="dept-switch" onClick={removeAll}>Remove uploaded data</button>
+          {batches.length > 0 && (
+            <div className="mt-5 pt-4 border-t border-white/15 text-sm space-y-2">
+              <div className="font-bold">Uploaded in this browser ({batches.length} file{batches.length > 1 ? 's' : ''})</div>
+              <ul className="space-y-1.5">{batches.map(b => (
+                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2" style={{ background: 'rgba(255,255,255,.06)' }}>
+                  <b className="break-all">{b.file}</b>
+                  <span className="text-white/70">{DEPTS[b.dept].name} · {b.rows.length} lines · {b.rows.length ? monthsText(b.rows) : 'nothing new'} · {rs(sum(b.rows.map(r => r.amount)))}{b.added ? ` · added ${new Date(b.added).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+                  <button className="dept-switch ml-auto" onClick={() => remove(b)}>Remove</button>
+                </li>))}
+              </ul>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {KEYS.filter(k => mine[k]).map(k => <Link key={k} to={`/${k}`} className="dept-switch">Open {DEPTS[k].name} →</Link>)}
+                <button className="dept-switch" onClick={removeAll}>Remove all uploads</button>
+              </div>
             </div>)}
         </Box>
 

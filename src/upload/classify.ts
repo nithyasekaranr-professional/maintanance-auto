@@ -24,7 +24,7 @@ export function dateOf(v: unknown): string {
 }
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5)
 
-export interface Converted { added: Row[]; skipped: number; byHow: Record<string, number> }
+export interface Converted { added: Row[]; skipped: number; byHow: Record<string, number>; /** document of each line skipped because the site has it */ skippedDocs: number[] }
 
 export function toRows(lines: SapRow[], existing: Row[], dept: DeptBase): Converted {
   const haveDocs = new Set(existing.map(x => x.doc))
@@ -42,13 +42,14 @@ export function toRows(lines: SapRow[], existing: Row[], dept: DeptBase): Conver
 
   const seen = new Set<string>(), byHow: Record<string, number> = {}
   let skipped = 0
+  const skippedDocs: number[] = []
   const added: Row[] = []
   for (const r of lines) {
     const doc = num(r['Document Number']), amt = Math.round(num(r['Val.in rep.cur.']) * 100) / 100
     const id = [doc, norm(r['Posting row']), amt, norm(r['Material Description']), norm(r['Purchase order text'])].join('|')
     if (seen.has(id)) continue          // the same line twice in the upload
     seen.add(id)
-    if (haveDocs.has(doc)) { skipped++; continue }
+    if (haveDocs.has(doc)) { skipped++; skippedDocs.push(doc); continue }
     const qty = num(r['Total quantity'])
     const given = norm(r['Cost Type'])
     const spare = given ? /^spare/i.test(given) : !!norm(r['Material'])
@@ -96,5 +97,5 @@ export function toRows(lines: SapRow[], existing: Row[], dept: DeptBase): Conver
     if (o.isPurchase && !si.has(`${o.doc}|${o.item}`)) { o.firstTimeItemInDoc = 1; si.add(`${o.doc}|${o.item}`) }
     if (o.isPurchase && !sc.has(`${o.doc}|${o.category}`)) { o.firstTimeCategoryInDoc = 1; sc.add(`${o.doc}|${o.category}`) }
   }
-  return { added, skipped, byHow }
+  return { added, skipped, byHow, skippedDocs }
 }

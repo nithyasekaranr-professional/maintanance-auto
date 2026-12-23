@@ -4,7 +4,8 @@ import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom
 import { AppProvider } from './theme'
 import { Layout } from './components/Layout'
 import { DEPTS, seedRows, setDept, setRows, view, type DeptKey } from './departments'
-import { loadUploads } from './upload/store'
+import { loadBatches } from './upload/store'
+import { rowsFor } from './upload/batches'
 import { mergeUploads } from './upload/merge'
 import Landing from './pages/Landing'
 import UpdateData from './pages/UpdateData'
@@ -53,7 +54,7 @@ function MotorYearRoute() {
 }
 
 // lines uploaded in this browser join the site data before the first page is drawn
-const ready = Promise.all((Object.keys(DEPTS) as DeptKey[]).map(async k => setRows(k, mergeUploads(seedRows(k), await loadUploads(k)))))
+const ready = loadBatches().then(b => (Object.keys(DEPTS) as DeptKey[]).forEach(k => setRows(k, mergeUploads(seedRows(k), rowsFor(b, k)))))
 
 ready.finally(() => createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
