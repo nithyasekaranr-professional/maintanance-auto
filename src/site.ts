@@ -1,4 +1,4 @@
 // Where this site's data folder lives on GitHub, for the "Publish for everyone" steps.
-// Leave empty until the site has its own repository (do not point it at the earlier site's repository).
-export const REPO = ''
+// This site's own repository (never the earlier site's repository).
+export const REPO = 'https://github.com/nithyasekaranr-professional/maintanance-auto'
 export const BRANCH = 'main'
