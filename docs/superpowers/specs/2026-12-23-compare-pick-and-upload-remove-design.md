@@ -29,3 +29,10 @@ Uploads: store a list of batches (one per file) in the same IndexedDB store; pur
 ## Builder's calls
 - Pure helpers: `otherYear` / `orderPair` in `lib/compare.ts`; `upload/batches.ts` for the batch list; `toRows` also returns `skippedDocs`.
 - `window.confirm` for the remove questions.
+
+## Addendum (2026-12-23): three years
+Asked in chat: "add 3-year compare in auto". An optional third box: `compare [2027] with [2026] and [— / 2025]` (`?and=`).
+- Only the months all three years have are compared.
+- The newest two years keep the "change" (newest vs the one before); the oldest year is shown alongside (lightest grey) with its own "Change on <oldest>" column, KPI line and drawer stat.
+- Lists show things bought in the newest two years; things bought only in the oldest year are not listed (said under the chart).
+- Changing the first year keeps the same three years; picking the third year as the second swaps them.
